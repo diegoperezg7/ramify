@@ -118,6 +118,7 @@ class Dashboard:
         wt = self.find(path)
         base = self.base()
         detail = {"path": path, "branch": wt["branch"], "commits": [], "files": []}
+        head = git(path, "rev-parse", "--verify", "HEAD", check=False).strip()
         if wt["main"]:
             mb = "HEAD"
         else:
@@ -146,11 +147,15 @@ class Dashboard:
             if st:
                 i += 1
                 name = rec[i] if i < len(rec) else ""
+                previous = name if st[0] == "R" else ""
                 if st[0] in "RC":
                     i += 1
                     name = rec[i] if i < len(rec) else ""
                 if name:
-                    files.setdefault(name, {"file": name, "add": "0", "del": "0"})["status"] = st[0]
+                    entry = files.setdefault(name, {"file": name, "add": "0", "del": "0"})
+                    entry["status"] = st[0]
+                    if previous:
+                        entry["previousFile"] = previous
             i += 1
         uncommitted = set()
         rec = git(path, "status", "-z", "--porcelain", check=False).split("\0")
@@ -169,6 +174,9 @@ class Dashboard:
             f["uncommitted"] = f["file"] in uncommitted
         detail["files"] = sorted(files.values(), key=lambda f: f["file"])
         detail["mergeBase"] = mb
+        detail["hasLocalChanges"] = bool(uncommitted)
+        if head and head == git(path, "rev-parse", "--verify", "HEAD", check=False).strip():
+            detail["head"] = head
         return detail
 
     def diff(self, path, file):

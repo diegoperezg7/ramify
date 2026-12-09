@@ -67,7 +67,7 @@ before(async () => {
   }).listen(0, '127.0.0.1')
   await new Promise((r) => web.once('listening', r))
   WEB = (web.address() as { port: number }).port
-  browser = await chromium.launch()
+  browser = await chromium.launch({ executablePath: process.env.RAMIFY_TEST_CHROMIUM || undefined })
   for (let i = 0; i < 50; i++) {
     try { await fetch(`http://127.0.0.1:${PY}/`); break } catch { await new Promise((r) => setTimeout(r, 200)) }
   }
@@ -864,4 +864,30 @@ describe('web UI', () => {
       await page.close()
     }
   })
+})
+
+it('agent review compares two actual worktrees without writing to either', async () => {
+  const left = join(T, 'wts', 'shop', 'feat-checkout')
+  aw('new', 'feat/parallel', '-a', 'codex', '--no-launch')
+  const right = join(T, 'wts', 'shop', 'feat-parallel')
+  const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1440, height: 900 } })
+  try {
+    writeFileSync(join(right, 'pay.ts'), 'export const alternate = 2\n')
+    const before = [left, right].map((path) => git(path, 'status', '--porcelain').toString())
+    await page.goto(`http://127.0.0.1:${PY}/#token=tok`)
+    await page.locator('.wt-row').filter({ hasText: 'feat/checkout' }).click()
+    await page.getByRole('tab', { name: 'Agent review' }).click()
+    await page.getByLabel('Compare with').selectOption({ label: 'feat/parallel · codex' })
+    await page.getByRole('button', { name: 'Compare', exact: true }).click()
+    await page.getByText('Files touched on both branches: 1').waitFor()
+    await page.locator('.agent-review-paths').getByText('pay.ts', { exact: true }).waitFor()
+    await page.getByText('CI does not cover uncommitted changes').first().waitFor()
+    assert.equal(await page.getByRole('button', { name: 'Check GitHub Actions' }).count(), 0)
+    assert.deepEqual([left, right].map((path) => git(path, 'status', '--porcelain').toString()), before)
+    if (process.env.RAMIFY_REVIEW_SCREENSHOT) await page.screenshot({path: process.env.RAMIFY_REVIEW_SCREENSHOT})
+  } finally {
+    await page.close()
+    git(REPO, 'worktree', 'remove', '--force', right)
+    git(REPO, 'branch', '-D', 'feat/parallel')
+  }
 })

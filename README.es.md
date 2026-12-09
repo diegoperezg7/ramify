@@ -109,6 +109,8 @@ lista (Ramify te pregunta antes y puedes quitarla en Ajustes).
 
 ### Ver exactamente qué ha cambiado cada asistente
 
+Abre [Revisión de agentes](docs/agent-review.es.md) desde una rama para comparar dos worktrees, ver qué archivos tocaron los dos y consultar GitHub Actions para cada commit exacto.
+
 https://github.com/user-attachments/assets/6fb28701-b117-49b2-a899-73d64cae7ea8
 
 Cada rama con su asistente, y sus cambios línea a línea como en GitHub: verde lo añadido, rojo lo quitado. Ábrela en
@@ -233,7 +235,7 @@ instalar esas piezas, compilar desde el código o saber cómo funciona por dentr
 
 ## Estado
 
-**Versión 0.10.2.** App de escritorio para macOS (Apple silicon) y Windows (x64), extensión de VS Code / Cursor,
+**Versión 0.11.0.** App de escritorio para macOS (Apple silicon) y Windows (x64), extensión de VS Code / Cursor,
 CLI y plugin de Claude Code, todo compilado desde este repositorio.
 
 - **Probado:** la CI ejecuta las baterías de tests del CLI, del núcleo y de la app (ver [Tests](#tests)).

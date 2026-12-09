@@ -48,6 +48,7 @@ export interface FileChange {
   add: string
   del: string
   uncommitted: boolean
+  previousFile?: string
 }
 
 /** One commit of the graph: what it says and the files it changed (a merge: against its first parent). */
@@ -61,7 +62,16 @@ export interface CommitDetail {
   files: FileChange[]
 }
 
+export type ReviewOutcome = 'reviewPassed' | 'reviewFailedRun' | 'reviewPendingRun' | 'reviewOtherRun'
+export type ReviewChecks = { status: 'unavailable' | 'stale' } | {
+  status: 'ok'
+  runs: { id: number; name: string; outcome: ReviewOutcome }[]
+}
+
 export interface Detail {
+  /** Absent when HEAD is unavailable or moved while the files were read. */
+  head?: string
+  hasLocalChanges?: boolean
   path: string
   branch: string
   mergeBase: string
@@ -363,6 +373,7 @@ export interface Bridge {
   capabilities(): Promise<Capabilities>
   state(repo: string): Promise<State>
   worktree(repo: string, path: string): Promise<Detail>
+  reviewChecks(repo: string, path: string, head: string): Promise<ReviewChecks>
   diff(repo: string, path: string, file: string): Promise<{ diff: string }>
   commit(repo: string, hash: string): Promise<CommitDetail>
   commitDiff(repo: string, hash: string, file: string): Promise<{ diff: string }>

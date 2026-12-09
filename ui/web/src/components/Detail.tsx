@@ -13,6 +13,7 @@ import { AgentBadge } from './AgentBadge'
 import { Activity } from './Activity'
 import { upstreamLabel } from './WorktreeList'
 import { Bar, ListSkeleton } from './Skeletons'
+import { AgentReview } from './AgentReview'
 import { CommitDetail } from './CommitDetail'
 
 export const IDE_LABELS: Record<string, string> = { xcode: 'Xcode', cursor: 'Cursor', code: 'VS Code', zed: 'Zed', idea: 'IntelliJ IDEA' }
@@ -32,7 +33,7 @@ export function Detail() {
   const repo = useStore((s) => s.repo)
   const caps = useStore((s) => s.caps)
   const settings = useStore((s) => s.settings)
-  const [tab, setTab] = useState<'files' | 'commits'>('files')
+  const [tab, setTab] = useState<'files' | 'commits' | 'review'>('files')
   const [dialog, setDialog] = useState<'merge' | 'remove' | null>(null)
   const [force, setForce] = useState(false)
   const [copied, setCopied] = useState<string | null>(null)
@@ -141,10 +142,13 @@ export function Detail() {
             {t('commits')} <span className="count">{detail ? detail.commits.length : <Bar w={10} h={9} />}</span>
           </button>
         )}
+        {!w.main && <button type="button" role="tab" aria-selected={tab === 'review'} onClick={() => setTab('review')}>{t('agentReview')}</button>}
       </div>
 
       <div className="tab-body">
-        {!detail && <ListSkeleton rows={5} />}
+        {!w.main && tab === 'review' && <AgentReview key={repo + ':' + w.path} worktree={w} repo={repo}
+          peers={state.worktrees.filter((p) => !p.main && p.path !== w.path && !!p.branch)} />}
+        {tab !== 'review' && !detail && <ListSkeleton rows={5} />}
         {tab === 'files' && detail && (
           detail.files.length === 0 ? <p className="muted small">{t('noFiles')}</p> : (
             <ul className="files">

@@ -29,6 +29,7 @@ export function createHandlers(o: HostOptions): Handlers {
     capabilities: () => (typeof o.capabilities === 'function' ? o.capabilities() : o.capabilities),
     state: async (r: string) => engine.state(await repo(r)),
     worktree: async (r: string, path: string) => { strings(path); return engine.worktree(await repo(r), path) },
+    reviewChecks: async (r: string, path: string, head: string) => { strings(path, head); return engine.reviewChecks(await repo(r), path, head) },
     diff: async (r: string, path: string, file: string) => { strings(path, file); return { diff: await engine.diff(await repo(r), path, file) } },
     commit: async (r: string, hash: string) => { strings(hash); return engine.commit(await repo(r), hash) },
     commitDiff: async (r: string, hash: string, file: string) => { strings(hash, file); return { diff: await engine.commitDiff(await repo(r), hash, file) } },

@@ -115,6 +115,8 @@ turn it off in Settings).
 
 ### See exactly what each assistant changed
 
+Open [Agent review](docs/agent-review.md) from a branch to compare two worktrees, see files both changed, and check GitHub Actions for each exact commit.
+
 https://github.com/user-attachments/assets/6fb28701-b117-49b2-a899-73d64cae7ea8
 
 Every branch with its assistant, and its changes line by line as on GitHub: green for added, red for removed.
@@ -239,7 +241,7 @@ or know how it works inside.
 
 ## Status
 
-**Version 0.10.2.** Desktop app for macOS (Apple silicon) and Windows (x64), VS Code / Cursor extension,
+**Version 0.11.0.** Desktop app for macOS (Apple silicon) and Windows (x64), VS Code / Cursor extension,
 CLI and Claude Code plugin, all built from this repository.
 
 - **Tested:** CI runs the CLI, core and app test suites (see [Tests](#tests)).
