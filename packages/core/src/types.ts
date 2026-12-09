@@ -72,6 +72,8 @@ export interface Detail {
   /** Absent when HEAD is unavailable or moved while the files were read. */
   head?: string
   hasLocalChanges?: boolean
+  /** Commits absent from a verified local base tip; not a report about GitHub or patch equivalence. */
+  localBase?: { branch: string; head: string; ahead: number }
   path: string
   branch: string
   mergeBase: string

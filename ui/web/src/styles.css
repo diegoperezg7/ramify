@@ -1625,3 +1625,10 @@ button.ref { cursor: pointer; font: inherit; font-size: 11px; display: inline-fl
 .agent-review-ci-reviewFailedRun { color: var(--bad); }
 .agent-review-ci-reviewPendingRun { color: var(--warn); }
 .agent-review code { font: 11px/1.45 var(--code); overflow-wrap: anywhere; }
+
+.agent-review-close { display: grid; gap: 8px; padding: 10px; min-width: 0; overflow-wrap: anywhere; border: 1px solid var(--border); border-radius: 9px; }
+.agent-review-close dl { display: grid; gap: 6px; margin: 0; }
+.agent-review-close dl > div { display: grid; gap: 3px; border-top: 1px solid var(--border); padding-top: 6px; }
+.agent-review-close dt { font-weight: 650; }
+.agent-review-close dd { margin: 0; }
+.agent-review-close dd button { margin-top: 6px; }

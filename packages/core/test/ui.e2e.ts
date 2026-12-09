@@ -891,3 +891,32 @@ it('agent review compares two actual worktrees without writing to either', async
     git(REPO, 'branch', '-D', 'feat/parallel')
   }
 })
+
+it('close review works before comparing, with real local Git evidence and no branch mutation', async () => {
+  const path = join(T, 'wts', 'shop', 'feat-checkout')
+  const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1440, height: 900 } })
+  try {
+    writeFileSync(join(path, 'ramify-close.draft'), 'draft')
+    const before = git(path, 'status', '--porcelain').toString()
+    const base = git(REPO, 'rev-parse', 'refs/heads/main').toString()
+    const head = git(path, 'rev-parse', 'HEAD').toString()
+    await page.goto(`http://127.0.0.1:${PY}/#token=tok`)
+    await page.locator('.wt-row').filter({ hasText: 'feat/checkout' }).click()
+    await page.getByRole('tab', { name: 'Agent review' }).click()
+    await page.getByRole('button', { name: 'Can I close this branch?' }).click()
+    const review = page.getByRole('region', { name: 'Can I close this branch?' })
+    await review.getByText('Review before closing', { exact: true }).waitFor()
+    await review.getByText('There are uncommitted changes').waitFor()
+    assert.match(await review.innerText(), /Commits outside the history of local main: [1-9]/)
+    await review.getByText('No stable comparison with another worktree').waitFor()
+    await review.getByText('CI unavailable on this host').waitFor()
+    assert.equal(await review.getByRole('button', { name: 'Check CI for this commit' }).count(), 0)
+    assert.equal(git(path, 'status', '--porcelain').toString(), before)
+    assert.equal(git(REPO, 'rev-parse', 'refs/heads/main').toString(), base)
+    assert.equal(git(path, 'rev-parse', 'HEAD').toString(), head)
+    if (process.env.RAMIFY_CLOSE_SCREENSHOT) await page.screenshot({path: process.env.RAMIFY_CLOSE_SCREENSHOT})
+  } finally {
+    await page.close()
+    rmSync(join(path, 'ramify-close.draft'), { force: true })
+  }
+})

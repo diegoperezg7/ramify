@@ -119,12 +119,20 @@ class Dashboard:
         base = self.base()
         detail = {"path": path, "branch": wt["branch"], "commits": [], "files": []}
         head = git(path, "rev-parse", "--verify", "HEAD", check=False).strip()
+        base_ref = f"refs/heads/{base}^{{commit}}" if base != "HEAD" else ""
+        def read_base():
+            return git(path, "rev-parse", "--verify", base_ref, check=False).strip() if base_ref else ""
+
+        base_head = ""
+        log = None
         if wt["main"]:
             mb = "HEAD"
         else:
             mb = git(path, "merge-base", base, "HEAD", check=False).strip() or "HEAD"
-            log = git(path, "log", f"{base}..HEAD", "--format=%H%x1f%s%x1f%ct", check=False)
-            for line in log.splitlines():
+            base_head = read_base()
+            if base_head and head:
+                log = run(["git", "-C", path, "log", f"{base_head}..{head}", "--format=%H%x1f%s%x1f%ct", "--"], check=False)
+            for line in log.stdout.splitlines() if log is not None and log.returncode == 0 else []:
                 h, s, t = line.split("\x1f")
                 detail["commits"].append({"hash": h, "subject": s, "time": int(t)})
         # -z everywhere: paths with spaces, accents or renames come through verbatim.
@@ -158,7 +166,9 @@ class Dashboard:
                         entry["previousFile"] = previous
             i += 1
         uncommitted = set()
-        rec = git(path, "status", "-z", "--porcelain", check=False).split("\0")
+        porcelain = run(["git", "-C", path, "--no-optional-locks", "status", "-z", "--porcelain",
+                         "--untracked-files=normal", "--ignore-submodules=none"], check=False)
+        rec = porcelain.stdout.split("\0")
         i = 0
         while i < len(rec):
             r = rec[i]
@@ -174,9 +184,14 @@ class Dashboard:
             f["uncommitted"] = f["file"] in uncommitted
         detail["files"] = sorted(files.values(), key=lambda f: f["file"])
         detail["mergeBase"] = mb
-        detail["hasLocalChanges"] = bool(uncommitted)
-        if head and head == git(path, "rev-parse", "--verify", "HEAD", check=False).strip():
+        if porcelain.returncode == 0:
+            detail["hasLocalChanges"] = bool(uncommitted)
+        if (head and head == git(path, "rev-parse", "--verify", "HEAD", check=False).strip()
+                and f"refs/heads/{wt['branch']}" == git(path, "symbolic-ref", "--quiet", "HEAD", check=False).strip()):
             detail["head"] = head
+            if (wt["branch"] != base and log is not None and log.returncode == 0 and base_head == read_base()
+                    and git(path, "rev-parse", "--is-shallow-repository", check=False).strip() == "false"):
+                detail["localBase"] = {"branch": base, "head": base_head, "ahead": len(detail["commits"])}
         return detail
 
     def diff(self, path, file):

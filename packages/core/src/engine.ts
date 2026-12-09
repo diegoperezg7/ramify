@@ -418,9 +418,15 @@ export class Engine {
     const base = await this.base(repo)
     const head = (await this.git(wt.path, 'rev-parse', '--verify', 'HEAD')).trim()
     const mb = await this.mergeBase(repo, path, wt)
+    const baseRef = base === 'HEAD' ? '' : `refs/heads/${base}`
+    const readBase = async () => baseRef ? (await this.git(wt.path, 'rev-parse', '--verify', `${baseRef}^{commit}`)).trim() : ''
+    const baseHead = !wt.main ? await readBase() : ''
     const commits: Detail['commits'] = []
-    if (!wt.main) {
-      for (const line of (await this.git(path, 'log', `${base}..HEAD`, '--format=%H%x1f%s%x1f%ct')).split('\n')) {
+    const log = !wt.main && baseHead && head
+      ? await this.run('git', ['-C', wt.path, 'log', `${baseHead}..${head}`, '--format=%H%x1f%s%x1f%ct', '--'])
+      : null
+    if (log?.code === 0) {
+      for (const line of log.stdout.split('\n')) {
         if (!line) continue
         const [hash, subject, t] = line.split('\x1f')
         commits.push({ hash, subject, time: Number(t) })
@@ -450,7 +456,10 @@ export class Engine {
       if (previousFile) f.previousFile = previousFile
       files.set(file, f)
     }
-    const status = (await this.git(path, 'status', '-z', '--porcelain')).split('\0')
+    // Don't trust settings that hide untracked/submodule changes. Optional locks stay off for this snapshot.
+    const porcelain = await this.run('git', ['-C', wt.path, '--no-optional-locks', 'status', '-z',
+      '--porcelain', '--untracked-files=normal', '--ignore-submodules=none'])
+    const status = porcelain.stdout.split('\0')
     const pending = new Set<string>()
     for (let i = 0; i < status.length; i++) {
       const rec = status[i]
@@ -462,8 +471,19 @@ export class Engine {
       if (code === '??') files.set(file, { file, status: '?', add: '', del: '', uncommitted: true })
     }
     for (const f of files.values()) f.uncommitted = pending.has(f.file)
-    const after = (await this.git(wt.path, 'rev-parse', '--verify', 'HEAD')).trim()
-    return { path, branch: wt.branch, ...(head && head === after ? { head } : {}), hasLocalChanges: pending.size > 0, mergeBase: mb, commits, files: [...files.values()].sort((a, b) => a.file.localeCompare(b.file)) }
+    const [after, branchAfter, baseAfter, shallow] = await Promise.all([
+      this.git(wt.path, 'rev-parse', '--verify', 'HEAD'),
+      this.git(wt.path, 'symbolic-ref', '--quiet', 'HEAD'),
+      log?.code === 0 ? readBase() : '',
+      log?.code === 0 ? this.git(wt.path, 'rev-parse', '--is-shallow-repository') : '',
+    ])
+    const stable = head && head === after.trim() && branchAfter.trim() === `refs/heads/${wt.branch}`
+    const localBase = stable && base !== wt.branch && log?.code === 0 && baseHead === baseAfter && shallow.trim() === 'false'
+      ? { branch: base, head: baseHead, ahead: commits.length }
+      : undefined
+    return { path, branch: wt.branch, ...(stable ? { head } : {}),
+      ...(porcelain.code === 0 ? { hasLocalChanges: pending.size > 0 } : {}),
+      ...(localBase ? { localBase } : {}), mergeBase: mb, commits, files: [...files.values()].sort((a, b) => a.file.localeCompare(b.file)) }
   }
 
   /** CI for the exact local snapshot; only on demand, via the user's existing GitHub CLI. */
