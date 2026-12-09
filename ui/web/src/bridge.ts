@@ -1,4 +1,4 @@
-import type { AgentChild, AgentSession, Bridge, Capabilities, CommitDetail, GithubAccount, GithubSync, Health, InstalledTools, PullRequest, Timeline, TimelineCommit, Detail, GithubRepo, RepoInfo, Settings, SetupState, State, UpdateState } from './types'
+import type { AgentChild, AgentSession, Bridge, Capabilities, CommitDetail, GithubAccount, GithubSync, Health, InstalledTools, PullRequest, Timeline, TimelineCommit, Detail, GithubRepo, RepoInfo, ReviewChecks, Settings, SetupState, State, UpdateState } from './types'
 
 // One UI, three hosts:
 //  - desktop app: Electron preload exposes window.ramify.invoke
@@ -30,6 +30,7 @@ function rpc(invoke: Invoke, subscribe: (cb: (e: HostEvent) => void) => void): B
     capabilities: () => call<Capabilities>('capabilities'),
     state: (repo) => call<State>('state', repo),
     worktree: (repo, path) => call<Detail>('worktree', repo, path),
+    reviewChecks: (repo, path, head) => call<ReviewChecks>('reviewChecks', repo, path, head),
     diff: (repo, path, file) => call<{ diff: string }>('diff', repo, path, file),
     commit: (repo, hash) => call<CommitDetail>('commit', repo, hash),
     commitDiff: (repo, hash, file) => call<{ diff: string }>('commitDiff', repo, hash, file),
@@ -140,6 +141,7 @@ function httpBridge(): Bridge {
     capabilities: async () => ({ host: 'browser', multiRepo: false, create: false, settings: false, github: false, ides: ['xcode', 'cursor', 'code', 'zed', 'Finder'] }),
     state: () => req<State>('/api/state'),
     worktree: (_r, path) => req<Detail>(`/api/worktree?path=${q(path)}`),
+    reviewChecks: async () => ({ status: 'unavailable' }),
     diff: (_r, path, file) => req(`/api/diff?path=${q(path)}&file=${q(file)}`),
     commit: (_r, hash) => req<CommitDetail>(`/api/commit?hash=${q(hash)}`),
     commitDiff: (_r, hash, file) => req(`/api/commit-diff?hash=${q(hash)}&file=${q(file)}`),

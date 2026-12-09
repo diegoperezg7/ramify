@@ -1606,3 +1606,22 @@ button.ref { cursor: pointer; font: inherit; font-size: 11px; display: inline-fl
 [data-fullscreen] .sidebar.is-auto-rail .sidebar-drag { height: 20px; }
 [data-fullscreen] .shell:not(.has-sidebar) .topbar { padding-left: 0; }
 @media (prefers-reduced-motion: reduce) { .sidebar-drag { transition: none; } }
+
+/* Agent review: compact in the inspector, two columns when space permits. */
+.agent-review { display: grid; gap: 12px; min-width: 0; padding-block: 4px 12px; }
+.agent-review p { margin: 0; line-height: 1.55; }
+.agent-review-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.agent-review-controls label { width: 100%; font-size: 12px; font-weight: 650; }
+.agent-review-controls select { flex: 1 1 145px; min-width: 0; max-width: 100%; min-height: 32px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 4px 6px; background: var(--surface); color: var(--text); font: inherit; }
+.agent-review-controls select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.agent-review-summary { padding: 9px 10px; border-radius: 9px; background: var(--accent-soft); }
+.agent-review-summary [role="status"] { font-weight: 650; display: flex; align-items: center; gap: 6px; }
+.agent-review-branches, .agent-review-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 138px), 1fr)); gap: 8px; }
+.agent-review-branch, .agent-review-paths > li { display: grid; gap: 6px; min-width: 0; padding: 9px 10px; border: 1px solid var(--border); border-radius: 9px; overflow-wrap: anywhere; }
+.agent-review-checks, .agent-review-paths { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.agent-review-checks li, .agent-review-path-info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 8px; min-width: 0; }
+.agent-review-checks li { font-size: 12px; justify-content: space-between; }
+.agent-review-ci-reviewPassed { color: var(--good); }
+.agent-review-ci-reviewFailedRun { color: var(--bad); }
+.agent-review-ci-reviewPendingRun { color: var(--warn); }
+.agent-review code { font: 11px/1.45 var(--code); overflow-wrap: anywhere; }

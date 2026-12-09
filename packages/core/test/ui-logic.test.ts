@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { agentTimeByDay, dayLanes, friendlyMerge, lastActivity, MergeError, mergeProblem, lastDays, levels, nextAction, parseDiff, peakParallel, prFor, prSignInHint, shellArg, squashMerged, splitMinor, taskSlug, timeBy, unionMs } from '../../../ui/web/src/logic.ts'
-import type { BranchHealth, PullRequest } from '../src/types.ts'
+import type { BranchHealth, Detail, FileChange, PullRequest } from '../src/types.ts'
+import { reviewCollisions } from '../../../ui/web/src/agent-review.ts'
 
 const branch = (o: Partial<BranchHealth>): BranchHealth => ({
   path: '/w/x', branch: 'feat/x', main: false, agent: 'claude', running: [], ahead: 0, behind: 0, uncommitted: 0,
@@ -198,5 +199,27 @@ describe('theme', () => {
     const chosen = /^:root\[data-theme='dark'\] \{\n([\s\S]*?)\n\}/m.exec(css)?.[1]
     assert.ok(vars(system).length > 20)
     assert.deepEqual(vars(system), vars(chosen))
+  })
+})
+
+describe('agent review collisions', () => {
+  const change = (file: string, extra: Partial<FileChange> = {}): FileChange =>
+    ({ file, status: 'M', add: '1', del: '0', uncommitted: false, ...extra })
+  const detail = (...files: FileChange[]): Detail =>
+    ({ path: '/synthetic', branch: 'feat/test', mergeBase: 'base', commits: [], files })
+
+  it('matches exact paths and keeps pending status on the correct side', () => {
+    const rows = reviewCollisions(detail(change('src/café.ts')), detail(change('src/café.ts', { uncommitted: true }), change('other/café.ts')))
+    assert.deepEqual(rows.map((r) => r.path), ['src/café.ts'])
+    assert.equal(rows[0].left[0].uncommitted, false)
+    assert.equal(rows[0].right[0].uncommitted, true)
+  })
+  it('counts both rename names but does not count the source of a copy', () => {
+    const rows = reviewCollisions(detail(change('new.ts', {status: 'R', previousFile: 'old.ts'}), change('copy.ts', {status: 'C', previousFile: 'source.ts'})),
+      detail(change('new.ts'), change('old.ts'), change('source.ts')))
+    assert.deepEqual(rows.map((r) => r.path), ['new.ts', 'old.ts'])
+  })
+  it('matches neither basename-only nor different-case paths', () => {
+    assert.deepEqual(reviewCollisions(detail(change('src/file.ts')), detail(change('docs/file.ts'), change('src/File.ts'))), [])
   })
 })

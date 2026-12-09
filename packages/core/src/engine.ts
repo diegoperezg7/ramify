@@ -4,7 +4,7 @@ import { homedir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { EDITORS, launchBin } from './catalog.ts'
 import { windowsAppPath } from './tools.ts'
-import type { BaseSync, BranchHealth, Commit, CommitDetail, Created, CreateRequest, Detail, FileChange, Health, PullRequest, RepoInfo, State, Timeline, TimelineBranch, TimelineCommit, Worktree } from './types.ts'
+import type { BaseSync, BranchHealth, Commit, CommitDetail, Created, CreateRequest, Detail, FileChange, Health, PullRequest, RepoInfo, ReviewChecks, ReviewOutcome, State, Timeline, TimelineBranch, TimelineCommit, Worktree } from './types.ts'
 
 const MAX_COMMITS = 300
 /** Branches without a worktree drawn in the graph (worktree branches are always drawn). */
@@ -416,6 +416,7 @@ export class Engine {
   async worktree(repo: string, path: string): Promise<Detail> {
     const wt = await this.find(repo, path)
     const base = await this.base(repo)
+    const head = (await this.git(wt.path, 'rev-parse', '--verify', 'HEAD')).trim()
     const mb = await this.mergeBase(repo, path, wt)
     const commits: Detail['commits'] = []
     if (!wt.main) {
@@ -441,10 +442,12 @@ export class Engine {
       const st = nameStatus[i]
       if (!st) continue
       let file = nameStatus[++i]
+      const previousFile = st[0] === 'R' ? file : undefined
       if (st[0] === 'R' || st[0] === 'C') file = nameStatus[++i]
       if (!file) continue
       const f = files.get(file) ?? { file, status: 'M', add: '0', del: '0', uncommitted: false }
       f.status = st[0]
+      if (previousFile) f.previousFile = previousFile
       files.set(file, f)
     }
     const status = (await this.git(path, 'status', '-z', '--porcelain')).split('\0')
@@ -459,7 +462,38 @@ export class Engine {
       if (code === '??') files.set(file, { file, status: '?', add: '', del: '', uncommitted: true })
     }
     for (const f of files.values()) f.uncommitted = pending.has(f.file)
-    return { path, branch: wt.branch, mergeBase: mb, commits, files: [...files.values()].sort((a, b) => a.file.localeCompare(b.file)) }
+    const after = (await this.git(wt.path, 'rev-parse', '--verify', 'HEAD')).trim()
+    return { path, branch: wt.branch, ...(head && head === after ? { head } : {}), hasLocalChanges: pending.size > 0, mergeBase: mb, commits, files: [...files.values()].sort((a, b) => a.file.localeCompare(b.file)) }
+  }
+
+  /** CI for the exact local snapshot; only on demand, via the user's existing GitHub CLI. */
+  async reviewChecks(repo: string, path: string, head: string): Promise<ReviewChecks> {
+    if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(head)) return { status: 'unavailable' }
+    const wt = await this.find(repo, path)
+    const current = async () => (await this.git(wt.path, 'rev-parse', '--verify', 'HEAD')).trim()
+    if (await current() !== head) return { status: 'stale' }
+    const remote = (await this.git(repo, 'config', '--get', 'remote.origin.url')).trim()
+    const match = /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([A-Za-z0-9-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\/?$/i.exec(remote)
+    if (!match || match[2] === '.' || match[2] === '..') return { status: 'unavailable' }
+    const answer = await this.run('gh', ['api', '--hostname', 'github.com',
+      `repos/${match[1]}/${match[2]}/actions/runs?head_sha=${head}&per_page=30`], repo, 8_000)
+    if (await current() !== head) return { status: 'stale' }
+    if (answer.code !== 0) return { status: 'unavailable' }
+    try {
+      const body = JSON.parse(answer.stdout)
+      if (!Array.isArray(body?.workflow_runs)) return { status: 'unavailable' }
+      const runs: Extract<ReviewChecks, { status: 'ok' }>['runs'] = []
+      const seen = new Set<number>()
+      for (const run of body.workflow_runs.slice(0, 30)) {
+        if (run?.head_sha !== head || !Number.isSafeInteger(run.id) || typeof run.name !== 'string' || seen.has(run.id)) continue
+        seen.add(run.id)
+        const outcome: ReviewOutcome = run.status === 'completed'
+          ? run.conclusion === 'success' ? 'reviewPassed' : run.conclusion === 'failure' || run.conclusion === 'timed_out' ? 'reviewFailedRun' : 'reviewOtherRun'
+          : ['queued', 'in_progress', 'requested', 'waiting', 'pending'].includes(run.status) ? 'reviewPendingRun' : 'reviewOtherRun'
+        runs.push({ id: run.id, name: run.name.slice(0, 120), outcome })
+      }
+      return { status: 'ok', runs }
+    } catch { return { status: 'unavailable' } }
   }
 
   async diff(repo: string, path: string, file: string): Promise<string> {
