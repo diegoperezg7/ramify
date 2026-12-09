@@ -64,8 +64,6 @@ muestra en el centro de control. Cuando uno termina, revisa sus cambios y lléva
 
 ## Qué puedes hacer
 
-En [Revisión de agentes](docs/agent-review.md) puedes comparar dos worktrees, ver qué archivos tocaron los dos y consultar GitHub Actions para cada commit exacto.
-
 ### Ver quién está trabajando ahora mismo
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/app-control-dark.png"><img src="docs/screenshots/app-control-light.png" alt="Centro de control: seis agentes trabajando ahora, cada uno con su proyecto, su rama, cuánto lleva y qué ha cambiado; uno marcado porque te necesita"></picture>
@@ -110,6 +108,8 @@ barra lateral marca los proyectos con algo que mirar y una notificación te avis
 lista (Ramify te pregunta antes y puedes quitarla en Ajustes).
 
 ### Ver exactamente qué ha cambiado cada asistente
+
+Abre [Revisión de agentes](docs/agent-review.es.md) desde una rama para comparar dos worktrees, ver qué archivos tocaron los dos y consultar GitHub Actions para cada commit exacto.
 
 https://github.com/user-attachments/assets/6fb28701-b117-49b2-a899-73d64cae7ea8
 

@@ -1,7 +1,7 @@
-# Revisar cambios de dos agentes
+# Review the changes of two agents
 
-En el detalle de una rama, abre **Revisión de agentes**, elige otro worktree del mismo repo y pulsa **Comparar**. Ramify toma una foto local respecto a la base del repo. Incluye cambios confirmados, pendientes y archivos nuevos no ignorados. Los renombres cuentan tanto por la ruta anterior como por la nueva. Si una rama heredó un cambio de la otra, también puede aparecer respecto a la base. La lista señala rutas que revisar, no conflictos de Git.
+In a branch's detail, open **Agent review**, pick another worktree of the same repository and click **Compare**. Ramify takes a local snapshot against the repository's base. It includes committed and uncommitted changes and new files that are not ignored. A rename counts under both its old and its new path. If one branch inherited a change from the other, it can also show up against the base. The list points out paths to review, not Git conflicts.
 
-En Escritorio y VS Code/Cursor, **Consultar GitHub Actions** muestra las últimas ejecuciones que GitHub atribuye al commit local exacto de cada rama. Necesita `gh` ya autenticado y un remoto GitHub en `origin`. No presume que una ejecución haya pasado si falta, ni cubre cambios sin commit. Si el host no puede consultar CI, los solapamientos locales siguen disponibles. No consulta otros proveedores ni inicia workflows.
+In the desktop app and VS Code/Cursor, **Check GitHub Actions** shows the latest runs GitHub attributes to the exact local commit of each branch. It needs `gh` already signed in and a GitHub remote at `origin`. It does not assume a run passed when it is missing, and it does not cover uncommitted changes. If the host cannot read CI, the local overlaps are still available. It does not query other providers or start workflows.
 
-Para comprobar un cambio hecho después de abrir la vista, pulsa **Actualizar comparación**. La vista no hace merge ni cambia el estado de Git.
+To check a change made after opening the view, click **Refresh comparison**. The view does not merge or change Git state.
