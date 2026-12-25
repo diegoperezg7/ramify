@@ -891,3 +891,44 @@ it('agent review compares two actual worktrees without writing to either', async
     git(REPO, 'branch', '-D', 'feat/parallel')
   }
 })
+
+it('Live Map opens real worktree details in the browser, with keyboard, light/dark and narrow layout', async () => {
+  const right = aw('new', 'feat/map-search', '-a', 'codex', '--no-launch').trim().split('\n').at(-1)!
+  writeFileSync(join(right, 'search.ts'), 'export const query = 1\n')
+  git(right, 'add', '.')
+  git(right, 'commit', '-qm', 'Find products by name')
+  const before = git(right, 'status', '--porcelain').toString()
+  try {
+    for (const [width, locale, colorScheme] of [[1440, 'en-US', 'dark'], [390, 'es-ES', 'light']] as const) {
+      const page = await browser.newPage({ locale, colorScheme, reducedMotion: 'reduce', viewport: { width, height: 900 } })
+      const es = locale === 'es-ES'
+      const errors: string[] = []
+      page.on('pageerror', (e) => errors.push(String(e)))
+      try {
+        await page.goto(`http://127.0.0.1:${PY}/#token=tok`)
+        await page.getByRole('button', { name: es ? 'Mapa en vivo' : 'Live Map', exact: true }).click()
+        await page.locator('.live-map-hub').getByText('main', { exact: true }).waitFor()
+        const node = page.getByRole('button', { name: /feat\/map-search/ })
+        for (let i = 0; i < 30 && !await node.evaluate((b) => b === document.activeElement); i++) await page.keyboard.press('Tab')
+        assert.equal(await node.evaluate((b) => b === document.activeElement && b.matches(':focus-visible')), true)
+        await page.keyboard.press('Enter')
+        const inspector = page.getByRole('complementary', { name: 'feat/map-search' })
+        await inspector.getByText('search.ts', { exact: true }).waitFor()
+        await inspector.getByText('Find products by name', { exact: true }).waitFor()
+        assert.equal(await node.getAttribute('aria-expanded'), 'true')
+        assert.equal(await inspector.getByRole('button', { name: /GitHub Actions/ }).count(), 0)
+        assert.equal(await page.locator('.live-map-layout').evaluate((x) => x.classList.contains('is-compact')), width === 390)
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true)
+        assert.equal(await page.locator('.live-map-board').evaluate((x) => x.scrollWidth <= x.clientWidth + 1), true)
+        if (process.env.RAMIFY_E2E_SHOTS) await page.screenshot({ path: join(process.env.RAMIFY_E2E_SHOTS, `live-map-${colorScheme}.png`) })
+        await inspector.getByRole('button', { name: es ? 'Ver en el árbol de ramas' : 'Open in branch tree' }).click()
+        await page.locator('.file').getByText('search.ts', { exact: true }).waitFor()
+        assert.deepEqual(errors, [])
+      } finally { await page.close() }
+    }
+    assert.equal(git(right, 'status', '--porcelain').toString(), before)
+  } finally {
+    git(REPO, 'worktree', 'remove', '--force', right)
+    git(REPO, 'branch', '-D', 'feat/map-search')
+  }
+})

@@ -54,7 +54,7 @@ export function createHandlers(o: HostOptions): Handlers {
       if (created.command) await o.runInTerminal(req.branch, created.path, created.command)
       return { path: created.path, message: created.command ? `${req.branch} · ${req.agent}` : req.branch }
     },
-    health: async (r: string) => engine.health(await repo(r)),
+    health: async (r: string, localOnly?: boolean) => engine.health(await repo(r), localOnly === true),
     pullRequests: async (r: string) => engine.pullRequests(await repo(r)),
     updateFromBase: async (r: string, path: string) => { strings(path); return { message: await engine.updateFromBase(await repo(r), path) } },
     updateBase: async (r: string) => ({ message: await engine.updateBase(await repo(r)) }),
