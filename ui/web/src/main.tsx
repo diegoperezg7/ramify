@@ -6,6 +6,7 @@ import '@fontsource-variable/inter/wght.css'
 import '@fontsource/sora/latin-600.css'
 import '@fontsource/sora/latin-700.css'
 import './styles.css'
+import './live-map.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

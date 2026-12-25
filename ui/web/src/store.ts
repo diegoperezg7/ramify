@@ -9,7 +9,7 @@ export type Density = 'comfortable' | 'compact'
 type Conn = 'ok' | 'offline' | 'unauthorized'
 type Modal = 'create' | 'settings' | 'github' | 'palette' | 'onboarding' | 'guide' | null
 export type SettingsTab = 'general' | 'agents' | 'automation' | 'notifications' | 'github' | 'system'
-export type View = 'repo' | 'sessions' | 'timeline' | 'control'
+export type View = 'repo' | 'sessions' | 'timeline' | 'control' | 'map'
 
 interface Toast { id: number; kind: 'ok' | 'error'; text: string }
 
@@ -165,8 +165,8 @@ export const useStore = create<Store>((set, get) => ({
     if (caps?.settings) set({ settings: await bridge.settings().catch(() => null) })
     if (caps?.update) void get().refreshUpdate()
     void get().refreshGithub()
-    const savedView = load<View>('ramify-view', 'repo', ['repo', 'sessions', 'timeline', 'control'])
-    if ((caps?.sessions && savedView === 'sessions') || (caps?.control && savedView === 'control')) get().setView(savedView)
+    const savedView = load<View>('ramify-view', 'repo', ['repo', 'sessions', 'timeline', 'control', 'map'])
+    if ((caps && savedView === 'map') || (caps?.sessions && savedView === 'sessions') || (caps?.control && savedView === 'control')) get().setView(savedView)
     // First run of the desktop app: a short introduction built from what is installed here.
     if (caps?.sessions && get().settings && !get().settings!.onboarded) set({ modal: 'onboarding' })
     if (caps?.multiRepo) {
@@ -200,7 +200,7 @@ export const useStore = create<Store>((set, get) => ({
       const { selected } = get()
       const stillThere = selected && state.worktrees.some((w) => w.path === selected)
       set({ state, conn: 'ok', lastSync: Date.now(), ...(selected && !stillThere ? { selected: null, detail: null, file: null } : {}) })
-      if (stillThere) void get().refreshDetail()
+      if (stillThere && get().view === 'repo') void get().refreshDetail()
       void get().refreshPrs()
       if (caps?.multiRepo) void get().refreshRepos()
     } catch (e) {
@@ -267,7 +267,7 @@ export const useStore = create<Store>((set, get) => ({
 
   setRepo: (path) => {
     save('ramify-repo', path)
-    set({ repo: path, state: null, prs: [], selected: null, commit: null, detail: null, file: null, diff: null, menuOpen: false, view: get().view === 'timeline' ? 'timeline' : 'repo' })
+    set({ repo: path, state: null, prs: [], selected: null, commit: null, detail: null, file: null, diff: null, menuOpen: false, view: get().view === 'map' ? 'map' : get().view === 'timeline' ? 'timeline' : 'repo' })
     void get().poll(true)
   },
 

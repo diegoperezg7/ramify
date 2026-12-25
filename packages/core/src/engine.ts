@@ -744,15 +744,15 @@ export class Engine {
   // --- control center ----------------------------------------------------------
 
   /** Health of every branch being built: the worktrees, and the main checkout when someone works in it. */
-  async health(repo: string): Promise<Health> {
-    await this.fetchOrigin(repo)
+  async health(repo: string, localOnly = false): Promise<Health> {
+    if (!localOnly) await this.fetchOrigin(repo)
     const base = await this.base(repo)
     const wts = await this.worktrees(repo)
     const files = new Map<string, Set<string>>()
     const out: BranchHealth[] = []
     for (const w of wts) {
       // The main checkout counts only while an agent works in it: your own edits there are not a branch being built.
-      if (w.main && !w.running.length) continue
+      if (w.main && !w.running.length && !localOnly) continue
       const at = w.path
       let behind = 0
       let ahead = 0
@@ -788,8 +788,9 @@ export class Engine {
         merged: !w.main && !!w.branch && !w.changes && !tipIsBase && (
           (ahead === 0 && (await this.run('git', ['-C', repo, 'merge-base', '--is-ancestor', w.branch, base])).code === 0)
           // Squashed on GitHub: none of its commits are in the base, but its pull request went in at this very tip.
-          || (ahead > 0 && !!(await this.squashedTip(repo, w.branch)))),
+          || (!localOnly && ahead > 0 && !!(await this.squashedTip(repo, w.branch)))),
         overlaps: [],
+        ...(localOnly && w.changes > 0 && { conflicted: !!(await this.git(at, 'ls-files', '-u', '-z')) }),
         ready: w.ready ?? null,
       })
     }
@@ -799,7 +800,7 @@ export class Engine {
       if (!mine || b.main) continue
       b.overlaps = [...files.entries()].filter(([name, theirs]) => name !== b.branch && [...mine].some((f) => theirs.has(f))).map(([name]) => name)
     }
-    return { base, branches: out, sync: await this.baseSync(repo, base) }
+    return { base, branches: out, sync: localOnly ? null : await this.baseSync(repo, base) }
   }
 
   /** Pull requests through the gh CLI (the desktop app uses the signed-in account instead when it can). */

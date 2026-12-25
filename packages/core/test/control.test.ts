@@ -173,3 +173,21 @@ describe('control center', () => {
     assert.deepEqual(list.map((c) => c.subject), ['c2', 'c1'])
   })
 })
+
+it('map health reads the local index and does not fetch or query GitHub', async () => {
+  class LocalEngine extends Engine {
+    override async fetchOrigin(): Promise<boolean> { assert.fail('map must not fetch') }
+  }
+  const local = new LocalEngine({ bin: BIN, env, pullRequests: async () => { assert.fail('map must not query pull requests') } })
+  const path = rw('new', 'feat/map-conflict', '--no-launch', '--no-setup')
+  // Put two real stages in the disposable test index, exactly what git leaves in an unresolved merge.
+  const hash = git(path, 'rev-parse', 'HEAD:cart.ts').trim()
+  execFileSync('git', ['-C', path, 'update-index', '--index-info'], { input: `0 ${'0'.repeat(hash.length)}\tcart.ts\n100644 ${hash} 2\tcart.ts\n100644 ${hash} 3\tcart.ts\n` })
+  const before = git(path, 'status', '--porcelain')
+  assert.match(before, /^AA cart\.ts/m)
+  const data = await local.health(REPO, true)
+  assert.equal(data.branches.find((x) => x.branch === 'feat/map-conflict')?.conflicted, true)
+  assert.ok(data.branches.some((x) => x.main))
+  assert.equal(data.sync, null)
+  assert.equal(git(path, 'status', '--porcelain'), before)
+})

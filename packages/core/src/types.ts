@@ -131,6 +131,8 @@ export interface BranchHealth {
   merged: boolean
   /** Other branches that change some of the same files. */
   overlaps: string[]
+  /** An unresolved entry is present in the local git index (read by the map). */
+  conflicted?: boolean
   /** Its place in the merge queue, from `ramify ready` (see Worktree.ready). */
   ready?: 'ready' | 'stale' | 'waiting' | null
 }
@@ -382,8 +384,8 @@ export interface Bridge {
   remove(repo: string, path: string, force: boolean): Promise<{ message: string }>
   create(repo: string, req: CreateRequest): Promise<{ message: string; path: string }>
   launch(repo: string, path: string, agent: string, prompt?: string): Promise<{ message: string }>
-  /** Every branch being built in a repository, with its health. */
-  health(repo: string): Promise<Health>
+  /** Every branch being built. Local mode does not fetch or query GitHub. */
+  health(repo: string, localOnly?: boolean): Promise<Health>
   /** Pull requests of the repository, newest first (GitHub, through the user's account or gh). */
   pullRequests(repo: string): Promise<PullRequest[]>
   /** Bring the base's new commits into a worktree's branch (merge; aborted on conflict). */

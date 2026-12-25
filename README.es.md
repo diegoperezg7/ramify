@@ -129,6 +129,13 @@ https://github.com/user-attachments/assets/70585f1f-0d82-400b-bede-42561499f0c9
 Cuando un trabajo está listo, un clic lo lleva a tu proyecto y un mensaje corto te lo confirma. Si choca con otra
 cosa, una ventana te explica qué ha pasado, qué ficheros chocan y qué hacer. No se cambia nada.
 
+### Agentes y worktrees en un mapa en vivo
+
+Abre **Mapa en vivo** junto al árbol de ramas. La base sirve de punto de partida y cada nodo corresponde a un worktree local.
+Filtra por actividad o atención para encontrar agentes trabajando, esperando una respuesta o ramas marcadas para merge.
+El inspector muestra tareas detectadas, archivos modificados y commits; en la app de escritorio y el editor puedes consultar GitHub Actions para el commit exacto.
+El mapa distingue los conflictos sin resolver de las ramas que solo comparten archivos. No realiza ningún merge.
+
 ### Todas las ramas en una línea de tiempo
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/app-timeline-dark.png"><img src="docs/screenshots/app-timeline-light.png" alt="Línea de tiempo: ramas activas, paradas y mergeadas, desde donde empezó cada una hasta donde entró en el proyecto"></picture>

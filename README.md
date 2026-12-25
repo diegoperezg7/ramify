@@ -135,6 +135,13 @@ https://github.com/user-attachments/assets/70585f1f-0d82-400b-bede-42561499f0c9
 When a piece of work is ready, one click brings it into your project and a short message confirms it. If it
 clashes with something else, a window explains what happened, which files clash and what to do. Nothing is changed.
 
+### See agents and worktrees on a Live Map
+
+Open **Live Map** beside the branch tree. The base anchors the map, with one selectable node per local worktree.
+Use the activity and attention filters to find work in progress, an agent waiting for an answer, or a branch marked for merge.
+The inspector shows detected tasks, changed files, and commits; on native hosts you can check GitHub Actions for the exact local commit.
+The map distinguishes unresolved Git conflicts from branches that merely touch the same files. No merge is performed.
+
 ### Every branch on one timeline
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/app-timeline-dark.png"><img src="docs/screenshots/app-timeline-light.png" alt="Branch timeline: active, stale and merged branches with where each one started and where it was brought in"></picture>

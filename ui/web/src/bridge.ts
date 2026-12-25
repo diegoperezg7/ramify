@@ -41,7 +41,7 @@ function rpc(invoke: Invoke, subscribe: (cb: (e: HostEvent) => void) => void): B
     create: (repo, req) => call('create', repo, req),
     launch: (repo, path, agent, prompt) => call('launch', repo, path, agent, prompt),
     timeline: (repo, days) => call<Timeline>('timeline', repo, days),
-    health: (repo) => call<Health>('health', repo),
+    health: (repo, localOnly) => call<Health>('health', repo, localOnly),
     pullRequests: (repo) => call<PullRequest[]>('pullRequests', repo),
     updateFromBase: (repo, path) => call<{ message: string }>('updateFromBase', repo, path),
     updateBase: (repo) => call<{ message: string }>('updateBase', repo),

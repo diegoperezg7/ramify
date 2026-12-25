@@ -17,12 +17,13 @@ import { Onboarding } from './components/Onboarding'
 import { Timeline } from './components/Timeline'
 import { ControlCenter } from './components/ControlCenter'
 import { Guide } from './components/Guide'
-import { GanttChart, Network } from 'lucide-react'
+import { GanttChart, Network, Workflow } from 'lucide-react'
 import { sortWorktrees, WorktreeList } from './components/WorktreeList'
 import { bridge } from './bridge'
 import { useStore } from './store'
 import { SideView } from './components/SideView'
 import { LivingBranches } from './components/LivingBranches'
+import { LiveMap } from './components/LiveMap'
 
 /** Loaded in the editor's side bar (the extension marks the page), not as the dashboard. */
 const SIDE_BAR = document.documentElement.dataset.mode === 'sidebar'
@@ -33,6 +34,7 @@ export function App() {
   const caps = useStore((s) => s.caps)
   const state = useStore((s) => s.state)
   const repos = useStore((s) => s.repos)
+  const repo = useStore((s) => s.repo)
   const conn = useStore((s) => s.conn)
   const modal = useStore((s) => s.modal)
   const theme = useStore((s) => s.theme)
@@ -152,7 +154,7 @@ export function App() {
         {conn !== 'ok' && !noRepos && (
           <div className="banner" role="alert"><AlertTriangle size={16} />{conn === 'unauthorized' ? t('badToken') : t('offline')}</div>
         )}
-        {noRepos && view === 'repo' && (
+        {noRepos && (view === 'repo' || view === 'map') && (
           <div className="welcome">
             <Logo size={88} />
             <Wordmark className="welcome-name" />
@@ -162,16 +164,18 @@ export function App() {
         )}
         {view === 'sessions' && caps?.sessions && <Sessions />}
         {view === 'control' && caps?.control && <ControlCenter />}
-        {(view === 'repo' || view === 'timeline') && caps?.timeline && state && !noRepos && (
-          <div className="view-tabs" role="tablist">
-            <button type="button" role="tab" aria-selected={view === 'repo'} className={view === 'repo' ? 'is-on' : ''} onClick={() => setView('repo')}><Network size={14} />{t('viewTree')}</button>
-            <button type="button" role="tab" aria-selected={view === 'timeline'} className={view === 'timeline' ? 'is-on' : ''} onClick={() => setView('timeline')}><GanttChart size={14} />{t('viewTimeline')}</button>
-          </div>
+        {(view === 'repo' || view === 'timeline' || view === 'map') && state && !noRepos && (
+          <nav className="view-tabs" aria-label={t('repoViews')}>
+            <button type="button" aria-current={view === 'repo' ? 'page' : undefined} className={view === 'repo' ? 'is-on' : ''} onClick={() => setView('repo')}><Network size={14} aria-hidden="true" />{t('viewTree')}</button>
+            <button type="button" aria-current={view === 'map' ? 'page' : undefined} className={view === 'map' ? 'is-on' : ''} onClick={() => setView('map')}><Workflow size={14} aria-hidden="true" />{t('viewLiveMap')}</button>
+            {caps?.timeline && <button type="button" aria-current={view === 'timeline' ? 'page' : undefined} className={view === 'timeline' ? 'is-on' : ''} onClick={() => setView('timeline')}><GanttChart size={14} aria-hidden="true" />{t('viewTimeline')}</button>}
+          </nav>
         )}
         {view === 'timeline' && caps?.timeline && !noRepos && <Timeline />}
-        {view === 'repo' && !state && !noRepos && conn === 'ok' && (
+        {(view === 'repo' || view === 'map') && !state && !noRepos && conn === 'ok' && (
           <RepoSkeleton />
         )}
+        {view === 'map' && state && !noRepos && <LiveMap key={repo || state.main} state={state} repo={repo} compact={size === 'sm'} />}
         {view === 'repo' && state && !noRepos && (
           <>
             <main className={`layout${selected || commit ? ' has-selection' : ''}${commit ? ' has-commit' : ''}`}>
